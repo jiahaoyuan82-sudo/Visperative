@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visperative · Experience-driven gait-command adaptation for a humanoid robot</title>
+<meta name="description" content="Visperative: an adaptation layer that chooses gait commands for a frozen humanoid locomotion policy from the robot's own experience. Agibot X2, MuJoCo.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23A3311F'/><path d='M9 10l7 13 7-13' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root{
+  --bg:#0A0E15; --bg2:#0F1520; --panel:#131B28; --panel2:#18222F; --line:#243244;
+  --ink:#E8ECF2; --mute:#97A3B4; --dim:#647186;
+  --red:#C8432C; --red2:#A3311F; --teal:#2F8F7F; --blue:#3A6E93; --gold:#C79A3A; --plum:#7E4E96; --grey:#6B7686;
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Inter","Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+nav{position:sticky;top:0;z-index:50;background:rgba(10,14,21,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:58px}
+nav .logo{font-weight:800;letter-spacing:.02em;display:flex;align-items:center;gap:10px;text-decoration:none}
+nav .logo i{width:22px;height:22px;border-radius:50%;background:var(--red2);display:inline-grid;place-items:center;font-style:normal;font-size:12px}
+nav .links{display:flex;gap:22px;margin-left:auto;font-size:14px;color:var(--mute)}
+nav .links a{text-decoration:none}
+nav .links a:hover{color:var(--ink)}
+section{padding:86px 0;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:12px}
+h2{font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.01em;margin-bottom:14px}
+.lead{color:var(--mute);max-width:760px;font-size:17px}
+/* hero */
+.hero{padding:64px 0 70px;background:radial-gradient(1000px 500px at 80% 10%,rgba(163,49,31,.22),transparent 60%),radial-gradient(800px 500px at 0% 100%,rgba(47,143,127,.14),transparent 60%)}
+.hero .grid{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center}
+.tag{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:5px 12px;margin-bottom:20px}
+.tag b{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
+h1{font-size:50px;line-height:1.05;font-weight:850;letter-spacing:-.02em}
+h1 span{color:var(--red)}
+.sub{font-size:21px;color:#C9D1DC;margin:16px 0 22px;line-height:1.4}
+.authors{font-size:15px;line-height:1.9}
+.authors sup{color:var(--red);font-weight:700;margin-left:1px}
+.affs{font-size:12.5px;color:var(--dim);margin-top:8px;line-height:1.6}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);text-decoration:none;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink)}
+.btn:hover{border-color:#3A4C63}
+.btn.pri{background:var(--red2);border-color:var(--red2)}
+.btn.pri:hover{background:var(--red)}
+.vcard{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#000;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.vcard video{display:block;width:100%}
+.vcard .cap{position:absolute;left:12px;bottom:12px;font-size:12px;background:rgba(0,0,0,.62);padding:5px 10px;border-radius:8px}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:52px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 18px 16px}
+.stat .n{font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat .n small{font-size:16px;color:var(--mute);font-weight:600}
+.stat .l{font-size:13px;color:var(--mute);line-height:1.4;margin-top:4px}
+.stat .n .up{color:var(--red)}
+/* replay */
+.replay{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;margin-top:34px}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duo figure{position:relative;border-radius:10px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.duo video{width:100%;display:block}
+.duo .lab{position:absolute;top:8px;left:8px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px}
+.lab.vp{background:var(--red2)} .lab.b0{background:#3D4756}
+.duo .dist{position:absolute;bottom:8px;right:8px;font-size:12px;font-variant-numeric:tabular-nums;background:rgba(0,0,0,.65);padding:3px 8px;border-radius:6px}
+.transport{display:flex;align-items:center;gap:12px;margin-top:14px}
+.play{width:42px;height:42px;border-radius:50%;border:0;background:var(--red2);color:#fff;font-size:16px;cursor:pointer;flex:none}
+.play:hover{background:var(--red)}
+input[type=range]{flex:1;accent-color:var(--red)}
+.tc{font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute);width:84px;text-align:right}
+.speed{display:flex;gap:4px}
+.speed button{background:var(--panel2);border:1px solid var(--line);color:var(--mute);border-radius:6px;font-size:12px;padding:4px 7px;cursor:pointer}
+.speed button.on{color:#fff;border-color:var(--red)}
+.chips{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:14px}
+.chip{height:34px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);font-size:11px;color:var(--mute);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.chip i{font-style:normal;font-size:9.5px;opacity:.8}
+.chip.ret{border-bottom:3px solid var(--red)} .chip.keep{border-bottom:3px solid var(--grey)}
+.chip.on{background:#26324A;color:#fff;border-color:#4B6180}
+.meter{margin-top:14px}
+.meter .bar{height:10px;border-radius:6px;background:var(--panel2);position:relative;overflow:hidden;border:1px solid var(--line)}
+.meter .fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--red2),var(--red));width:0}
+.meter .goal{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--teal)}
+.meter .row{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
+.ph{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.ph h3{font-size:15px;font-weight:700}
+.ph span{font-size:12px;color:var(--mute)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+svg text{font-family:inherit}
+.cmds{display:grid;gap:9px;margin-top:4px}
+.cmd{display:grid;grid-template-columns:118px 1fr 76px;gap:10px;align-items:center;font-size:12.5px}
+.cmd .tr{position:relative;height:8px;background:var(--panel2);border-radius:5px;border:1px solid var(--line)}
+.cmd .def{position:absolute;top:-5px;width:2px;height:16px;background:#8C97A8}
+.cmd .dot{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--red);transform:translate(-50%,-50%);transition:left .35s ease;box-shadow:0 0 0 3px rgba(200,67,44,.25)}
+.cmd .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.note{font-size:12.5px;color:var(--dim);margin-top:10px;line-height:1.5}
+/* terrain */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:30px 0 18px}
+.tabs button,.lv button,.tog button{background:var(--panel);border:1px solid var(--line);color:var(--mute);padding:8px 16px;border-radius:9px;cursor:pointer;font-size:14px;font-weight:600}
+.tabs button.on,.lv button.on,.tog button.on{background:var(--red2);border-color:var(--red2);color:#fff}
+.terrain{display:grid;grid-template-columns:1fr 1.05fr;gap:22px}
+.terrain .img{border-radius:var(--r);overflow:hidden;border:1px solid var(--line);position:relative;background:#000}
+.terrain .img img{width:100%;display:block}
+.terrain .img .cap{position:absolute;left:12px;bottom:12px;font-size:13px;background:rgba(0,0,0,.66);padding:6px 11px;border-radius:8px}
+.lv{display:flex;gap:8px;margin-top:14px}
+.tinfo{font-size:14px;color:var(--mute);margin-top:14px;line-height:1.55}
+.tinfo b{color:var(--ink)}
+/* controls heatmap */
+.hm{margin-top:28px;overflow-x:auto}
+.hm table{border-collapse:separate;border-spacing:5px;width:100%;min-width:720px}
+.hm th{font-size:13px;color:var(--mute);font-weight:600;text-align:left;padding:4px 6px}
+.hm th.c{text-align:center}
+.hm td.k{font-size:14px;white-space:nowrap;padding-right:10px}
+.hm td.v{height:44px;border-radius:8px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;font-size:14px;cursor:default;transition:transform .12s}
+.hm td.v:hover{transform:scale(1.04);outline:2px solid #fff}
+.hm td.v small{display:block;font-size:10.5px;font-weight:500;opacity:.8}
+.tog{display:flex;gap:8px;margin-top:22px}
+.find{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.find div{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--red);border-radius:10px;padding:14px 16px;font-size:14px;color:var(--mute)}
+.find b{color:var(--ink);display:block;margin-bottom:3px}
+/* method */
+.figs{display:grid;gap:26px;margin-top:30px}
+.fig{background:#fff;border-radius:var(--r);overflow:hidden;cursor:zoom-in;border:1px solid var(--line)}
+.fig img{width:100%;display:block}
+.figcap{font-size:14px;color:var(--mute);margin-top:10px}
+.figcap b{color:var(--ink)}
+.thumbs{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:26px}
+.thumbs div{background:#fff;border-radius:10px;overflow:hidden;cursor:zoom-in;aspect-ratio:4/3;display:grid;place-items:center;border:1px solid var(--line)}
+.thumbs img{width:100%;height:100%;object-fit:contain}
+.thumbs p{font-size:12.5px;color:var(--mute);margin-top:6px}
+/* videos */
+.vids{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px}
+.vid{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.vid video{width:100%;display:block;aspect-ratio:640/416;object-fit:cover;background:#000}
+.vid div{padding:12px 14px}
+.vid b{font-size:14.5px}
+.vid p{font-size:12.5px;color:var(--mute);margin-top:2px}
+/* paper */
+.paper{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;margin-top:28px}
+.abs{font-size:15px;color:#C9D1DC;line-height:1.7}
+pre{background:#070A10;border:1px solid var(--line);border-radius:10px;padding:16px;font-size:12.5px;line-height:1.55;overflow-x:auto;color:#BFD0E3;white-space:pre}
+.team{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:28px}
+.team div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.team b{font-size:15px}
+.team p{font-size:12.5px;color:var(--mute);margin-top:3px;line-height:1.45}
+footer{padding:36px 0 50px;color:var(--dim);font-size:13px}
+/* lightbox */
+#lb{position:fixed;inset:0;background:rgba(4,6,10,.92);display:none;place-items:center;z-index:100;cursor:zoom-out;padding:28px}
+#lb img{max-width:96vw;max-height:92vh;background:#fff;border-radius:8px}
+@media (max-width:960px){
+  .hero .grid,.replay,.terrain,.paper{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)} .vids{grid-template-columns:1fr 1fr} .find{grid-template-columns:1fr}
+  .team{grid-template-columns:1fr 1fr} .thumbs{grid-template-columns:repeat(3,1fr)} h1{font-size:38px}
+  nav .links{display:none}
+}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="logo" href="#top"><i>V</i>Visperative <span style="color:var(--dim);font-weight:500">· 视择</span></a>
+  <div class="links">
+    <a href="#replay">Live replay</a><a href="#terrain">Terrain explorer</a><a href="#controls">Controlled tests</a><a href="#method">Method</a><a href="#videos">Videos</a><a href="#paper">Paper</a>
+  </div>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+  <div class="grid">
+    <div>
+      <div class="tag"><b></b>Agibot X2 humanoid · MuJoCo · WE YOUNG Open Lab</div>
+      <h1>Vis<span>perative</span></h1>
+      <p class="sub">Experience-driven gait-command adaptation for a humanoid robot with a frozen locomotion policy</p>
+      <div class="authors">
+        Jiahao Yuan<sup>1,*</sup>, Ziming Qiao<sup>2,*</sup>, Liwei Zhang<sup>3</sup>, Hao Gu<sup>4</sup>, Junwen Lou<sup>5</sup>, Chengzhang Xu<sup>6</sup>, Xiaoyong Liu<sup>7</sup>
+      </div>
+      <div class="affs">
+        <sup>1</sup>Faculty of Control Systems and Robotics, ITMO University &nbsp; <sup>2</sup>Independent Researcher, Beijing &nbsp; <sup>3</sup>Changchun University of Technology &nbsp; <sup>4</sup>Independent Researcher, Shanghai &nbsp; <sup>5</sup>Independent Researcher, Jinhua &nbsp; <sup>6</sup>College of Physics, Xi'an Jiaotong University &nbsp; <sup>7</sup>The Experimental High School Attached to Beijing Normal University &nbsp; <sup>*</sup>Equal contribution
+      </div>
+      <div class="btns">
+        <a class="btn pri" href="Visperative_Paper.pdf" target="_blank">📄 Paper (PDF)</a>
+        <a class="btn" href="#replay">▶ Interactive replay</a>
+        <a class="btn" href="#videos">🎬 Videos</a>
+        <a class="btn" href="#cite">❝ BibTeX</a>
+      </div>
+    </div>
+    <div>
+      <div class="vcard">
+        <video src="assets/video/slopeice_vp.mp4" poster="assets/img/slopeice_vp.jpg" autoplay muted loop playsinline></video>
+        <div class="cap">10° slope + ice (μ = 0.35) · predictive selector V-P · 9.86 m in 20 s</div>
+      </div>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n">0 <span class="up">→</span> 446<small>/600</small></div><div class="l">successful trials on slope + ice compound terrain, 10 seeds (p = 0.002)</div></div>
+    <div class="stat"><div class="n">0% <span class="up">→</span> 72%</div><div class="l">final success on a 10° slope within 60 trials (87% with 16 candidates)</div></div>
+    <div class="stat"><div class="n">22% <span class="up">→</span> 71%</div><div class="l">completion gained from experience retrieval, 10 / 10 seeds</div></div>
+    <div class="stat"><div class="n">0.24<small> ms</small></div><div class="l">per high-level decision; the locomotion policy is never retrained</div></div>
+    <div class="stat"><div class="n">~100k</div><div class="l">simulated trials, 7 scenario families × 3 levels, plus 32,400 controlled trials</div></div>
+  </div>
+</div></header>
+
+<section id="idea"><div class="wrap">
+  <div class="eyebrow">The idea</div>
+  <h2>Keep the walking policy. Change what you ask it to do.</h2>
+  <p class="lead">Humanoid locomotion policies are trained once and deployed unchanged, so a robot keeps repeating the same failure on terrain it has never seen. Visperative sits above a frozen PPO policy that only ever saw flat ground. Every 2 s it chooses the five-dimensional gait command <b>g = (speed v, step frequency f, step height h, body height Δz, step width w)</b> that the policy should execute, drawing on a bank of observation → command → outcome records from the robot's own trials. Two selectors are studied: a stochastic selector <b>V-S</b> modulated by confidence, vigilance and curiosity, and a predictive selector <b>V-P</b> that scores retrieved and perturbed command sequences in receding-horizon fashion.</p>
+</div></section>
+
+<section id="replay"><div class="wrap">
+  <div class="eyebrow">Interactive · live replay</div>
+  <h2>Watch the planner think, decision by decision</h2>
+  <p class="lead">Same robot, same seed (3530), same trial (33), same 10° icy slope. Left: V-P chooses a new command every 2 s. Right: the default command is held fixed. Drag the timeline or click a decision to see the 32 candidate sequences the planner scored at that moment and the command it sent to the policy. All values are the logged values of this trial.</p>
+  <div class="replay">
+    <div class="pane">
+      <div class="duo">
+        <figure><video id="va" src="assets/video/slopeice_vp.mp4" poster="assets/img/slopeice_vp.jpg" muted playsinline preload="auto"></video><span class="lab vp">V-P · adaptive</span><span class="dist" id="da">0.00 m</span></figure>
+        <figure><video id="vb" src="assets/video/slopeice_b0.mp4" poster="assets/img/slopeice_b0.jpg" muted playsinline preload="auto"></video><span class="lab b0">B0 · fixed command</span><span class="dist" id="db">final 5.26 m</span></figure>
+      </div>
+      <div class="transport">
+        <button class="play" id="play" aria-label="Play">▶</button>
+        <input type="range" id="scrub" min="0" max="20" step="0.01" value="0">
+        <span class="tc" id="tc">0.0 / 20.0 s</span>
+        <div class="speed" id="speed"><button data-s="0.5">0.5×</button><button data-s="1" class="on">1×</button><button data-s="2">2×</button></div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="legend" style="margin-top:8px"><span><i style="background:var(--red)"></i>switched to a retrieved sequence</span><span><i style="background:var(--grey)"></i>kept the current command</span></div>
+      <div class="meter">
+        <div class="ph" style="margin:0 0 6px"><h3>Distance covered by V-P</h3><span>success = 8 m without falling</span></div>
+        <div class="bar"><div class="fill" id="fill"></div><div class="goal" style="left:80%"></div></div>
+        <div class="row"><span>0 m</span><span style="color:var(--teal)">8 m goal</span><span>10 m</span></div>
+      </div>
+    </div>
+    <div class="pane">
+      <div class="ph"><h3 id="dtitle">Decision 1 · t = 0–2 s</h3><span id="dpick"></span></div>
+      <svg id="scatter" viewBox="0 0 460 260" width="100%"></svg>
+      <div class="legend"><span><i style="background:#E8ECF2"></i>keep current</span><span><i style="background:#8C97A8"></i>box centre</span><span><i style="background:var(--blue)"></i>local perturbation</span><span><i style="background:var(--red)"></i>retrieved from experience bank</span></div>
+      <div class="ph" style="margin-top:16px"><h3>Command sent to the policy</h3><span>grey tick = default g₀</span></div>
+      <div class="cmds" id="cmds"></div>
+      <p class="note">Each candidate is a 3-step command sequence; its first command is executed. Score = predicted value − 1.5 × predicted fall risk from the sequence critic (MLP 128-128-64). Candidates 1–2 keep the current command or take the box centre, 10 are local perturbations, 20 are retrieved from a bank of 3,528 successful sequences.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="terrain"><div class="wrap">
+  <div class="eyebrow">Interactive · terrain explorer</div>
+  <h2>Seven scenario families, three difficulty levels</h2>
+  <p class="lead">Pick a family and a level. The circular chart shows final success (trials 41–60, mean over 5 seeds) for every controller, as reported in the paper. Longer bars are better.</p>
+  <div class="tabs" id="tabs"></div>
+  <div class="terrain">
+    <div>
+      <div class="img"><img id="timg" alt="terrain"><div class="cap" id="tcap"></div></div>
+      <div class="lv" id="lv"></div>
+      <div class="tinfo" id="tinfo"></div>
+    </div>
+    <div class="pane" style="display:flex;flex-direction:column;align-items:center">
+      <svg id="radial" viewBox="0 0 440 440" width="100%" style="max-width:460px"></svg>
+    </div>
+  </div>
+</div></section>
+
+<section id="controls"><div class="wrap">
+  <div class="eyebrow">Interactive · controlled tests</div>
+  <h2>What makes the planner work? 32,400 matched trials</h2>
+  <p class="lead">Nine controllers on four walkable terrains, 10 seeds × 60 trials per cell, identical initial states for every controller. Reference terrain = 10° slope with ice (μ = 0.35). Hover a cell; switch between completion and falls.</p>
+  <div class="tog" id="tog"><button class="on" data-m="0">Completion %</button><button data-m="1">Falls %</button></div>
+  <div class="hm"><table id="hm"></table></div>
+  <div class="find">
+    <div><b>Experience retrieval is the main source of the gain</b>Replacing retrieval with local perturbations drops completion from 71.3% to 21.7% (+49.7 pp, 10 / 10 seeds, Holm p = 0.006).</div>
+    <div><b>No simulator hints required</b>With all scene descriptors removed the planner still completes 46.7% of reference trials, versus 0% for the fixed command.</div>
+    <div><b>No single fixed command suffices</b>0.7 m/s works on a 5° icy slope (100%) but falls in 93.8% of trials on the 10° icy slope, where V-P completes 71.3%.</div>
+  </div>
+</div></section>
+
+<section id="method"><div class="wrap">
+  <div class="eyebrow">Method</div>
+  <h2>From the robot's own trials to the next gait command</h2>
+  <p class="lead">Click any figure to enlarge it.</p>
+  <div class="figs">
+    <div><div class="fig" data-z="assets/fig/fig1.jpg"><img src="assets/fig/fig1.jpg" alt="Figure 1" loading="lazy"></div><p class="figcap"><b>Overview.</b> A frozen locomotion policy executes 5-D gait commands; Visperative chooses the command every 2 s from an experience bank built from the robot's own trials.</p></div>
+    <div><div class="fig" data-z="assets/fig/fig2.jpg"><img src="assets/fig/fig2.jpg" alt="Figure 2" loading="lazy"></div><p class="figcap"><b>Architecture.</b> Observation, experience retrieval and command selection around the frozen PPO policy.</p></div>
+    <div><div class="fig" data-z="assets/fig/fig3.jpg"><img src="assets/fig/fig3.jpg" alt="Figure 3" loading="lazy"></div><p class="figcap"><b>Mechanism.</b> Experience bank (kNN, k = 8), the stochastic selector V-S, the predictive selector V-P, and the learning loop that writes every trial back into the bank.</p></div>
+  </div>
+  <div class="thumbs">
+    <div data-z="assets/fig/fig4.jpg"><img src="assets/fig/fig4.jpg" alt="Figure 4" loading="lazy"></div>
+    <div data-z="assets/fig/fig5.jpg"><img src="assets/fig/fig5.jpg" alt="Figure 5" loading="lazy"></div>
+    <div data-z="assets/fig/fig6.jpg"><img src="assets/fig/fig6.jpg" alt="Figure 6" loading="lazy"></div>
+    <div data-z="assets/fig/fig7.jpg"><img src="assets/fig/fig7.jpg" alt="Figure 7" loading="lazy"></div>
+    <div data-z="assets/fig/fig8.jpg"><img src="assets/fig/fig8.jpg" alt="Figure 8" loading="lazy"></div>
+  </div>
+  <div class="thumbs" style="margin-top:0"><p>Test bed</p><p>Terrain results</p><p>Compound terrain &amp; robot changes</p><p>Controlled tests</p><p>V-S mechanism</p></div>
+</div></section>
+
+<section id="videos"><div class="wrap">
+  <div class="eyebrow">Videos</div>
+  <h2>Rendered trials</h2>
+  <p class="lead">Hover to play. All clips are 20-s MuJoCo trials of the Agibot X2 model.</p>
+  <div class="vids">
+    <div class="vid"><video src="assets/video/flat_front.mp4" poster="assets/img/flat_front.jpg" muted loop playsinline preload="none"></video><div><b>Base policy · flat ground</b><p>Frozen PPO policy, 0.6 m/s, front view</p></div></div>
+    <div class="vid"><video src="assets/video/flat_side.mp4" poster="assets/img/flat_side.jpg" muted loop playsinline preload="none"></video><div><b>Base policy · side view</b><p>The only terrain the policy was trained on</p></div></div>
+    <div class="vid"><video src="assets/video/slope_vp.mp4" poster="assets/img/slope_vp.jpg" muted loop playsinline preload="none"></video><div><b>Slope 5° · V-P</b><p>Successful trial</p></div></div>
+    <div class="vid"><video src="assets/video/rough_vp.mp4" poster="assets/img/rough_vp.jpg" muted loop playsinline preload="none"></video><div><b>Rough ground ±2 cm · V-P</b><p>Successful trial</p></div></div>
+    <div class="vid"><video src="assets/video/stairs_vp.mp4" poster="assets/img/stairs_vp.jpg" muted loop playsinline preload="none"></video><div><b>Stairs 4 cm · V-P</b><p>Successful trial</p></div></div>
+    <div class="vid"><video src="assets/video/ice_vs.mp4" poster="assets/img/ice_vs.jpg" muted loop playsinline preload="none"></video><div><b>Ice μ = 0.50 · V-S</b><p>Successful trial</p></div></div>
+  </div>
+</div></section>
+
+<section id="paper"><div class="wrap">
+  <div class="eyebrow">Paper</div>
+  <h2>Abstract</h2>
+  <div class="paper">
+    <p class="abs">Humanoid locomotion policies are usually trained once and deployed unchanged, so a robot repeats the same failure on unfamiliar terrain until the policy is retrained. This paper presents Visperative, an adaptation layer that leaves the low-level policy untouched and instead chooses, every 2 s, which five-dimensional gait command the policy executes. Each decision draws on a bank of observation–command–outcome records from the robot's own trials. Two selectors are studied: a stochastic selector modulated by confidence, vigilance and curiosity, and a predictive selector that scores retrieved and perturbed command sequences in receding-horizon fashion. The approach was evaluated on a MuJoCo model of the Agibot X2 humanoid in 7 scenario families at 3 difficulty levels, against fixed, random, online fine-tuning and nearest-neighbour baselines, in about 100,000 simulated trials; the policy saw only flat ground. With the predictive selector, final success on a 10° slope rose from 0% to 72% (87% with 16 candidates) within 60 trials, success on ±4 cm rough ground rose from 51% to 64%, and on a slope-plus-ice compound terrain success rose from 0 to 446 of 600 trials across 10 seeds (p = 0.002). Controlled tests with 32,400 further trials showed that removing experience retrieval cut completion on this terrain from 71% to 22% in all 10 seeds. The planner also transferred to a robot with 20% heavier legs or 20% weaker motors without retraining. A high-level decision costs 0.24 ms. An oracle beam search identifies where the frozen command interface itself limits performance.</p>
+    <div id="cite">
+      <a class="btn pri" href="Visperative_Paper.pdf" target="_blank" style="margin-bottom:14px">📄 Download PDF</a>
+      <pre id="bib">@misc{yuan2026visperative,
+  title  = {Visperative: Experience-driven gait-command
+            adaptation for a humanoid robot with a
+            frozen locomotion policy},
+  author = {Yuan, Jiahao and Qiao, Ziming and Zhang, Liwei
+            and Gu, Hao and Lou, Junwen and Xu, Chengzhang
+            and Liu, Xiaoyong},
+  year   = {2026},
+  note   = {Manuscript under review}
+}</pre>
+      <button class="btn" id="copy" style="margin-top:10px">Copy BibTeX</button>
+    </div>
+  </div>
+  <h2 style="margin-top:56px;font-size:26px">Team</h2>
+  <div class="team">
+    <div><b>Jiahao Yuan*</b><p>ITMO University, Saint Petersburg</p></div>
+    <div><b>Ziming Qiao*</b><p>Independent Researcher, Beijing</p></div>
+    <div><b>Liwei Zhang</b><p>Changchun University of Technology</p></div>
+    <div><b>Hao Gu</b><p>Independent Researcher, Shanghai</p></div>
+    <div><b>Junwen Lou</b><p>Independent Researcher, Jinhua</p></div>
+    <div><b>Chengzhang Xu</b><p>Xi'an Jiaotong University</p></div>
+    <div><b>Xiaoyong Liu</b><p>Experimental High School Attached to Beijing Normal University</p></div>
+    <div><b>WE YOUNG Open Lab</b><p>* equal contribution</p></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">© 2026 Visperative authors · WE YOUNG Open Lab · All numbers on this page are taken from the paper and the logged trials.</div></footer>
+
+<div id="lb"><img alt=""></div>
+
+<script src="assets/js/trace.js"></script>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+
+/* ---------------- replay ---------------- */
+const T=window.TRACE, D=T.dec, va=$('#va'), vb=$('#vb'), scrub=$('#scrub');
+const SRC={keep:'#E8ECF2',nominal:'#8C97A8',local:'#3A6E93',retrieved:'#C8432C'};
+const DIM=[['Speed v','m/s',2],['Step freq. f','Hz',2],['Step height h','m',3],['Body height Δz','m',3],['Step width w','m',3]];
+let cur=-1, playing=false, rate=1;
+const chips=$('#chips');
+D.forEach((d,i)=>{const b=document.createElement('div');const ret=d.cands[d.picked].s==='retrieved';b.className='chip '+(ret?'ret':'keep');b.innerHTML=`${d.t}s<i>${ret?'retrieved':'keep'}</i>`;b.onclick=()=>seek(d.t+0.05);chips.appendChild(b)});
+const cmds=$('#cmds');
+DIM.forEach((m,j)=>{const r=document.createElement('div');r.className='cmd';const p=(T.g0[j]-T.low[j])/(T.high[j]-T.low[j])*100;r.innerHTML=`<span>${m[0]}</span><div class="tr"><div class="def" style="left:${p}%"></div><div class="dot" id="dot${j}"></div></div><span class="val" id="val${j}"></span>`;cmds.appendChild(r)});
+
+const sv=$('#scatter'), W=460,H=260, P={l:44,r:14,t:12,b:36};
+let allV=D.flatMap(d=>d.cands.map(c=>c.v)); const vmin=Math.floor(Math.min(...allV)*2)/2, vmax=Math.ceil(Math.max(...allV)*2)/2;
+const sx=r=>P.l+r*(W-P.l-P.r), sy=v=>H-P.b-(v-vmin)/(vmax-vmin)*(H-P.t-P.b);
+function axes(){
+  sv.innerHTML='';
+  for(let r=0;r<=1.001;r+=0.25){el('line',{x1:sx(r),x2:sx(r),y1:P.t,y2:H-P.b,stroke:'#243244'},sv);el('text',{x:sx(r),y:H-P.b+16,'text-anchor':'middle','font-size':11,fill:'#97A3B4'},sv).textContent=r.toFixed(2)}
+  for(let v=vmin;v<=vmax+1e-6;v+=0.5){el('line',{x1:P.l,x2:W-P.r,y1:sy(v),y2:sy(v),stroke:'#243244'},sv);el('text',{x:P.l-7,y:sy(v)+4,'text-anchor':'end','font-size':11,fill:'#97A3B4'},sv).textContent=v.toFixed(1)}
+  el('text',{x:(P.l+W-P.r)/2,y:H-4,'text-anchor':'middle','font-size':11.5,fill:'#C9D1DC'},sv).textContent='predicted fall risk →';
+  const t=el('text',{x:12,y:(P.t+H-P.b)/2,'text-anchor':'middle','font-size':11.5,fill:'#C9D1DC',transform:`rotate(-90 12 ${(P.t+H-P.b)/2})`},sv);t.textContent='predicted value →';
+  return el('g',{},sv);
+}
+let G=axes();
+function showDecision(k){
+  if(k===cur)return; cur=k; const d=D[k];
+  $$('.chip').forEach((c,i)=>c.classList.toggle('on',i===k));
+  $('#dtitle').textContent=`Decision ${k+1} · t = ${d.t}–${d.t+2} s`;
+  const pc=d.cands[d.picked];
+  $('#dpick').innerHTML=`picked #${d.picked+1} · <span style="color:${SRC[pc.s]}">${pc.s==='keep'?'kept current command':pc.s==='retrieved'?'retrieved sequence':pc.s}</span>`;
+  G.innerHTML='';
+  // dashed iso-score line through the picked candidate: v - 1.5 r = const
+  const sc=pc.v-1.5*pc.r; const x0=0,x1=1;
+  el('line',{x1:sx(x0),y1:sy(Math.max(vmin,Math.min(vmax,sc+1.5*x0))),x2:sx(x1),y2:sy(Math.max(vmin,Math.min(vmax,sc+1.5*x1))),stroke:'#C8432C','stroke-dasharray':'4 4','stroke-opacity':.55},G);
+  const order=d.cands.map((c,i)=>i).sort((a,b)=>(a===d.picked)-(b===d.picked));
+  order.forEach(i=>{const c=d.cands[i];const pk=i===d.picked;
+    const ci=el('circle',{cx:sx(Math.min(1,c.r)),cy:sy(c.v),r:pk?8:5,fill:SRC[c.s],'fill-opacity':pk?1:.78,stroke:pk?'#fff':'#0A0E15','stroke-width':pk?2.5:1},G);
+    const tt=el('title',{},ci);tt.textContent=`#${i+1} ${c.s}\nvalue ${c.v.toFixed(2)}, risk ${c.r.toFixed(3)}\nscore ${(c.v-1.5*c.r).toFixed(2)}\nv=${c.g[0].toFixed(2)} m/s, f=${c.g[1].toFixed(2)} Hz`;
+  });
+  const lx=sx(Math.min(1,pc.r))+12, ly=sy(pc.v)-10;
+  el('text',{x:Math.min(lx,W-80),y:Math.max(ly,24),'font-size':12,'font-weight':700,fill:'#fff'},G).textContent='chosen';
+  d.cmd.forEach((v,j)=>{$('#dot'+j).style.left=((v-T.low[j])/(T.high[j]-T.low[j])*100)+'%';$('#val'+j).textContent=v.toFixed(DIM[j][2])+' '+DIM[j][1]});
+}
+function update(t){
+  const k=Math.min(9,Math.floor(t/2)); showDecision(k);
+  const d=D[k], prev=k?D[k-1].cum:0, dist=prev+(d.cum-prev)*Math.min(1,(t-d.t)/2);
+  $('#fill').style.width=Math.min(100,dist/10*100)+'%'; $('#da').textContent=dist.toFixed(2)+' m';
+  $('#tc').textContent=`${t.toFixed(1)} / 20.0 s`; scrub.value=t;
+  $('#db').textContent=t>=19.9?'final 5.26 m':'fixed command';
+}
+function seek(t){va.currentTime=t;vb.currentTime=t;update(t)}
+function tick(){ if(playing){ if(Math.abs(vb.currentTime-va.currentTime)>0.12)vb.currentTime=va.currentTime; update(va.currentTime); if(va.ended){playing=false;$('#play').textContent='▶'} } requestAnimationFrame(tick)}
+$('#play').onclick=()=>{ if(playing){va.pause();vb.pause();playing=false;$('#play').textContent='▶'} else { if(va.currentTime>=19.95)seek(0); va.playbackRate=vb.playbackRate=rate; va.play();vb.play();playing=true;$('#play').textContent='❚❚'} };
+scrub.oninput=()=>seek(+scrub.value);
+$$('#speed button').forEach(b=>b.onclick=()=>{rate=+b.dataset.s;va.playbackRate=vb.playbackRate=rate;$$('#speed button').forEach(x=>x.classList.toggle('on',x===b))});
+update(0); requestAnimationFrame(tick);
+
+/* ---------------- terrain explorer ---------------- */
+const M=[['B0 Fixed','#6B7686'],['B1 Random','#8E8A3A'],['B2 Online-FT','#3A6E93'],['B3 kNN-copy','#B07A1A'],['V-S','#7E4E96'],['V-P','#C8432C']];
+const TER={
+ slope:{name:'Slope',par:'inclination',lv:['5°','10°','15°'],d:[[1,.48,.03,1,.85,.97],[0,0,0,0,0,.72],[0,0,0,0,0,.05]],note:['','On the 10° slope every baseline fails in every final trial; V-P reaches 72% (87% with 16 candidates).','']},
+ stairs:{name:'Stairs',par:'step height',lv:['4 cm','8 cm','12 cm'],d:[[.05,.03,0,.05,.05,.17],[0,0,0,0,0,0],[0,0,0,0,0,0]],note:['V-P more than triples the success of the fixed command.','','']},
+ rough:{name:'Rough ground',par:'height variation',lv:['±2 cm','±4 cm','±6 cm'],d:[[.91,.78,.17,.91,.78,.91],[.51,.27,0,.51,.32,.64],[.09,.03,0,.09,.03,.13]],note:['','V-P raises success from 51% to 64% (+0.13, 95% CI 0.08–0.19).','']},
+ ice:{name:'Ice',par:'friction coefficient μ',lv:['0.50','0.35','0.20'],d:[[1,.88,.82,1,.97,null],[1,.93,.44,1,.97,null],[.10,.10,.29,.10,.21,null]],note:['','','On the most slippery ice V-S doubles the success of the fixed command (0.21 vs 0.10).']},
+ push:{name:'Lateral push',par:'force every 3 s for 0.2 s',lv:['60 N','100 N','140 N'],d:[[0,.05,0,0,.04,null],[0,0,0,0,0,null],[0,0,0,0,0,null]],note:['','','']},
+ payload:{name:'Payload',par:'torso mass added',lv:['3 kg','6 kg','9 kg'],d:[[1,.49,.90,1,.62,null],[0,0,0,0,0,null],[0,0,.04,0,0,null]],note:['','','']}
+};
+let fam='slope', lvl=1;
+const tabs=$('#tabs');
+Object.keys(TER).forEach(k=>{const b=document.createElement('button');b.textContent=TER[k].name;b.onclick=()=>{fam=k;lvl=k==='ice'?2:1;drawT()};b.dataset.k=k;tabs.appendChild(b)});
+function drawT(){
+  const t=TER[fam];
+  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===fam));
+  $('#timg').src=`assets/img/scene_${fam}.jpg`;
+  $('#tcap').textContent=`${t.name} · ${t.par} = ${t.lv[lvl]}`;
+  const lv=$('#lv'); lv.innerHTML='';
+  t.lv.forEach((s,i)=>{const b=document.createElement('button');b.textContent=`Level ${i+1} · ${s}`;b.className=i===lvl?'on':'';b.onclick=()=>{lvl=i;drawT()};lv.appendChild(b)});
+  const row=t.d[lvl]; const best=Math.max(...row.filter(x=>x!==null));
+  $('#tinfo').innerHTML=(t.note[lvl]?`<b>${t.note[lvl]}</b><br>`:'')+(row[5]===null?'V-P was evaluated on the terrain families; the disturbance families (ice, push, payload) compare V-S with the four baselines.':'Final success rate over trials 41–60, 5 seeds.');
+  const s=$('#radial'); s.innerHTML=''; const cx=220,cy=220,R0=58,R1=196;
+  const items=M.map((m,i)=>({n:m[0],c:m[1],v:row[i]})).filter(x=>x.v!==null);
+  const n=items.length, band=(R1-R0)/n;
+  [0.25,0.5,0.75,1].forEach(g=>{});
+  // ticks around
+  for(let p=0;p<=1.0001;p+=0.25){const a=-Math.PI/2+p*1.5*Math.PI;const x=cx+(R1+10)*Math.cos(a),y=cy+(R1+10)*Math.sin(a);
+    el('line',{x1:cx+R0*Math.cos(a),y1:cy+R0*Math.sin(a),x2:cx+R1*Math.cos(a),y2:cy+R1*Math.sin(a),stroke:'#243244'},s);
+    el('text',{x,y:y+4,'text-anchor':'middle','font-size':11,fill:'#97A3B4'},s).textContent=Math.round(p*100)+'%';}
+  items.forEach((it,i)=>{const r=R1-band*(i+0.5), w=band*0.68;
+    const arc=(f)=>{const a0=-Math.PI/2,a1=a0+Math.max(0.0001,f)*1.5*Math.PI;const large=(a1-a0)>Math.PI?1:0;return `M${cx+r*Math.cos(a0)} ${cy+r*Math.sin(a0)} A${r} ${r} 0 ${large} 1 ${cx+r*Math.cos(a1)} ${cy+r*Math.sin(a1)}`};
+    el('path',{d:arc(1),stroke:'#18222F','stroke-width':w,fill:'none','stroke-linecap':'round'},s);
+    const p=el('path',{d:arc(it.v),stroke:it.c,'stroke-width':w,fill:'none','stroke-linecap':'round',opacity:it.v===0?0:1},s);
+    const L=p.getTotalLength(); p.style.strokeDasharray=L; p.style.strokeDashoffset=L; p.getBoundingClientRect(); p.style.transition='stroke-dashoffset .8s cubic-bezier(.2,.7,.2,1)'; p.style.strokeDashoffset=0;
+    el('text',{x:cx-8,y:cy-r+4,'text-anchor':'end','font-size':12,fill:it.v===best&&best>0?'#fff':'#C9D1DC','font-weight':it.v===best&&best>0?700:500},s).textContent=`${it.n}  ${Math.round(it.v*100)}%`;
+  });
+  el('text',{x:cx,y:cy+2,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#E8ECF2'},s).textContent=t.lv[lvl];
+  el('text',{x:cx,y:cy+18,'text-anchor':'middle','font-size':10.5,fill:'#97A3B4'},s).textContent='final success';
+}
+drawT();
+
+/* ---------------- controlled tests heatmap ---------------- */
+const CT=[['B0, fixed 0.5 m/s',[0,15.5],[0,0],[0,5.3],[100,0]],['Fixed 0.7 m/s',[6,93.8],[100,0],[46.8,53.2],[100,0]],['V-P (full)',[71.3,6.5],[58.2,41.8],[49.2,44.8],[89.2,10.8]],['V-P, hint-free key',[71.3,6.5],[77.3,22.7],[85.8,6.2],[94.7,5.3]],['V-P, hint-free critic',[46.7,45.5],[59.8,40.2],[21.3,77.7],[85.5,14.3]],['V-P, hint-free',[46.7,45.5],[66.8,32.7],[53.5,39.2],[85,15]],['Hint-free, shuffled bank',[40.5,52.3],[68.5,31.5],[54.7,38.5],[83.5,16.5]],['V-P without retrieval',[21.7,9],[85.3,14.7],[23.7,18.2],[79.8,20.2]],['Hint-free, without retrieval',[16.7,63],[51,48.7],[34.3,28.7],[58.5,41.3]]];
+const CH=['Reference<br><small>10° slope + ice</small>','5° slope + ice','10° slope, μ = 0.50','Flat'];
+let mode=0;
+function lerp(a,b,t){return a.map((x,i)=>Math.round(x+(b[i]-x)*t))}
+function col(v,m){const t=v/100;const good=[200,67,44],mid=[38,52,72],lo=[19,27,40];const bad=[58,110,147];
+  if(m===0)return `rgb(${(t<.5?lerp(lo,mid,t*2):lerp(mid,good,(t-.5)*2)).join(',')})`;
+  return `rgb(${(t<.5?lerp(lo,mid,t*2):lerp(mid,bad,(t-.5)*2)).join(',')})`}
+function drawHM(){
+  const tb=$('#hm'); let h='<tr><th></th>'+CH.map(c=>`<th class="c">${c}</th>`).join('')+'</tr>';
+  CT.forEach(r=>{h+=`<tr><td class="k">${r[0]}</td>`+r.slice(1).map((c,j)=>`<td class="v" style="background:${col(c[mode],mode)}" title="${r[0]} · ${CH[j].replace(/<[^>]+>/g,' ')}\ncompletion ${c[0]}% · falls ${c[1]}%">${c[mode].toFixed(1)}<small>${mode? 'completion '+c[0].toFixed(1):'falls '+c[1].toFixed(1)}</small></td>`).join('')+'</tr>'});
+  tb.innerHTML=h;
+}
+$$('#tog button').forEach(b=>b.onclick=()=>{mode=+b.dataset.m;$$('#tog button').forEach(x=>x.classList.toggle('on',x===b));drawHM()});
+drawHM();
+
+/* ---------------- misc ---------------- */
+$$('.vid video').forEach(v=>{const p=v.closest('.vid');p.onmouseenter=()=>v.play().catch(()=>{});p.onmouseleave=()=>v.pause();p.onclick=()=>v.paused?v.play():v.pause()});
+const lb=$('#lb');
+$$('[data-z]').forEach(d=>d.onclick=()=>{lb.querySelector('img').src=d.dataset.z;lb.style.display='grid'});
+lb.onclick=()=>lb.style.display='none';
+$('#copy').onclick=()=>{navigator.clipboard.writeText($('#bib').textContent);$('#copy').textContent='Copied ✓';setTimeout(()=>$('#copy').textContent='Copy BibTeX',1500)};
+</script>
+</body>
+</html>
