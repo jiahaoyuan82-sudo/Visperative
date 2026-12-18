@@ -2,7 +2,7 @@
 
 **Experience-driven gait-command adaptation for a humanoid robot with a frozen locomotion policy**
 
-Jiahao Yuan\*, Ziming Qiao\*, Liwei Zhang, Hao Gu, Junwen Lou, Chengzhang Xu, Xiaoyong Liu — WE YOUNG Open Lab (\* equal contribution)
+Jiahao Yuan\*, Ziming Qiao\*, Liwei Zhang, Hao Gu, Junwen Lou, Chengzhang Xu, Xiaoyong Liu, Chunhong Yuan† — WE YOUNG Open Lab (\* equal contribution, † corresponding author)
 
 🌐 **Project page:** https://jiahaoyuan82-sudo.github.io/Visperative/
 📄 **Paper:** [Visperative_Paper.pdf](Visperative_Paper.pdf)
